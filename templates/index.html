@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>O Teatro da Aranha</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
+<script src="{{ url_for('static', filename='jogo.js') }}" defer></script>
+</head>
+<body>
+{% macro escolha(acao, texto, valor="") -%}
+<form method="post" action="/acao">
+  <input type="hidden" name="acao" value="{{ acao }}"><input type="hidden" name="valor" value="{{ valor }}">
+  <button class="escolha">{{ texto }}</button>
+</form>
+{%- endmacro %}
+{% macro narracao() -%}
+{% if jogo.mensagens %}<div class="narracao">{% for m in jogo.mensagens %}<p>{{ m }}</p>{% endfor %}</div>{% endif %}
+{%- endmacro %}
+{% macro barra(nome, atual, maximo) -%}
+<div class="vida"><span>{{ nome }}</span><span class="barra"><i style="width: {{ (100 * atual / maximo)|round }}%"></i></span><span>{{ atual }}</span></div>
+{%- endmacro %}
+<main>
+  <p class="nome-jogo">O Teatro da Aranha</p>
+
+{% if jogo.fim %}
+  <h1>{{ jogo.fim }}</h1>
+  {{ narracao() }}
+  <ol class="escolhas"><li>{{ escolha("reiniciar", "Jogar de novo") }}</li></ol>
+
+{% elif jogo.combate %}
+  <h1>A Aranha do Piano</h1>
+  {{ narracao() }}
+  {{ barra("Você", jogo.combate.voce, vida_max.voce) }}
+  {{ barra("Aranha", jogo.combate.aranha, vida_max.aranha) }}
+  <ol class="escolhas"><li>{{ escolha("atacar", "Atacar") }}</li></ol>
+
+{% elif tela == "inventario" %}
+  <h1>Inventário</h1>
+  <ol class="slots">
+    {% for i in range(capacidade) %}
+    {% if i < inventario|length %}<li><span>{{ i + 1 }}</span>{{ inventario[i] }}</li>
+    {% else %}<li class="vazio"><span>{{ i + 1 }}</span>vazio</li>{% endif %}
+    {% endfor %}
+  </ol>
+  {% if na_escada %}<p class="discreto">Um sentimento removido aqui fica no próximo degrau livre.</p>{% endif %}
+  {% if no_ritual %}<p class="discreto">A aranha espera que você descarte suas recompensas aqui.</p>{% endif %}
+  {% if inventario %}
+  <form class="remover" method="post" action="/acao">
+    <input type="hidden" name="acao" value="remover">
+    <label for="slot">Digite o número do item que deseja remover:</label>
+    <input id="slot" type="number" name="valor" min="1" max="{{ inventario|length }}" required>
+    <button>Remover</button>
+  </form>
+  {% endif %}
+  <ol class="escolhas"><li><a class="escolha" href="/">Voltar ao jogo</a></li></ol>
+
+{% elif tela == "historico" %}
+  <h1>Histórico de decisões</h1>
+  {% if historico %}
+  <ul class="registro">{% for decisao in historico %}<li>{{ decisao }}</li>{% endfor %}</ul>
+  {% else %}
+  <p class="discreto">Nenhuma decisão para desfazer ainda.</p>
+  {% endif %}
+  <ol class="escolhas">
+    {% if historico %}<li>{{ escolha("voltar", "Voltar à decisão anterior") }}</li>{% endif %}
+    <li><a class="escolha" href="/">Voltar ao jogo</a></li>
+  </ol>
+
+{% else %}
+  <h1>{{ nome_local }}</h1>
+  {{ narracao() }}
+  <div class="descricao">{% for paragrafo in descricao %}<p>{{ paragrafo }}</p>{% endfor %}</div>
+  <ol class="escolhas">
+    <li>{{ escolha("explorar", "Explorar") }}</li>
+    {% for numero, nome in destinos %}<li>{{ escolha("ir", "Ir para " ~ nome, numero) }}</li>{% endfor %}
+    {% if caixas is not none %}
+      {% for caixa in bancada %}<li>{{ escolha("empilhar", "Empilhar a caixa " ~ caixa, caixa) }}</li>{% endfor %}
+      {% if caixas %}<li>{{ escolha("retirar", "Tirar a caixa de cima") }}</li>{% endif %}
+    {% endif %}
+    <li><a class="escolha" href="/?tela=inventario">Acessar inventário</a></li>
+    <li><a class="escolha" href="/?tela=historico">Histórico de decisões</a></li>
+  </ol>
+{% endif %}
+</main>
+</body>
+</html>
